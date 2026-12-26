@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: https:">
+<title>Mourningstar</title>
+<style>
+@font-face {
+  font-family: "Courier Prime";
+  font-weight: 700;
+  font-display: block;
+  src: url("node_modules/@fontsource/courier-prime/files/courier-prime-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Courier Prime";
+  font-weight: 700;
+  font-display: block;
+  src: url("node_modules/@fontsource/courier-prime/files/courier-prime-latin-ext-700-normal.woff2") format("woff2");
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+:root {
+  --bg: #09090B;
+  --surface: #141418;
+  --surface-2: #1C1C22;
+  --border: rgba(255,255,255,0.09);
+  --text: #F4F4F6;
+  --muted: #8E8E98;
+  --accent: #D95D24;
+  --accent-glow: rgba(217,93,36,0.28);
+  --glass: rgba(20,20,24,0.72);
+  --ease: cubic-bezier(0.22,1,0.36,1);
+  --r-panel: 18px;
+  --r-card: 14px;
+  --r-pill: 999px;
+  --font-ui: "Times New Roman", Times, serif;
+  --font-mono: "Courier Prime", ui-monospace, Menlo, monospace;
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  background:
+    radial-gradient(520px 180px at 50% -40px, var(--accent-glow), transparent 70%),
+    radial-gradient(700px 260px at 8% 0, rgba(255,255,255,0.05), transparent 70%),
+    var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  user-select: none;
+}
+button, input { font: inherit; color: inherit; border: 0; background: none; outline: none; }
+button { cursor: pointer; }
+button:disabled { cursor: default; opacity: 0.3; }
+:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+input:focus-visible { outline: none; } /* inputs draw their own focus state */
+
+/* Top pill bar */
+.bar {
+  flex: 0 0 48px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 8px 24px rgba(0,0,0,0.45);
+  -webkit-app-region: drag;
+}
+.bar button, .omnibox, .tab { -webkit-app-region: no-drag; }
+
+.dots { display: flex; gap: 2px; margin-right: 4px; }
+.dot { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; }
+.dot::before {
+  content: "";
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #3A3A43;
+  box-shadow: inset 0 1px 1px rgba(255,255,255,0.18);
+  transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease);
+}
+.dots:hover .dot::before, .dot:focus-visible::before { background: #6A6A74; }
+.dots .dot-close:hover::before { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+.dots .dot:not(.dot-close):hover::before { background: var(--text); }
+
+.icon {
+  flex: 0 0 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-pill);
+  font-size: 18px;
+  line-height: 1;
+  transition: background 0.2s var(--ease), transform 0.15s var(--ease);
+}
+.icon:not(:disabled):hover { background: var(--surface-2); }
+.icon:not(:disabled):active, .key:active { transform: scale(0.92); }
+.nav { display: flex; gap: 2px; }
+
+.omnibox {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: rgba(9,9,11,0.7);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,0.5);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 13px;
+  transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+.omnibox::placeholder { color: var(--muted); }
+.omnibox:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+
+.key {
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
+  box-shadow: 0 2px 0 rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.07);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  transition: color 0.2s var(--ease), transform 0.15s var(--ease);
+}
+.key:hover { color: var(--text); }
+
+/* Tab strip */
+.tabs {
+  flex: 0 0 34px;
+  -webkit-app-region: drag;
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab {
+  flex: 0 1 200px;
+  min-width: 112px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 6px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-pill);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), background 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] {
+  background: var(--surface-2);
+  border-color: rgba(217,93,36,0.55);
+  box-shadow: inset 0 -8px 16px -10px var(--accent-glow);
+  color: var(--text);
+}
+.tab-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.tab-close {
+  flex: 0 0 22px;
+  height: 22px;
+  border-radius: 50%;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  color: var(--muted);
+}
+.tab-close:hover { background: rgba(255,255,255,0.09); color: var(--text); }
+
+/* Loading bar */
+.progress { flex: 0 0 2px; margin: 0 var(--r-panel); }
+.progress i {
+  display: block;
+  height: 100%;
+  border-radius: var(--r-pill);
+  background: #D95D24;
+  box-shadow: 0 0 8px var(--accent);
+  transform-origin: left;
+  transform: scaleX(0);
+  opacity: 0;
+}
+.progress.loading i { opacity: 1; transform: scaleX(0.9); transition: transform 8s var(--ease); }
+.progress.done i {
+  opacity: 0;
+  transform: scaleX(1);
+  transition: transform 0.25s var(--ease), opacity 0.3s 0.25s;
+}
+
+.viewport {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--surface);
+}
+
+/* Page views stay mounted; only the active one is visible */
+.viewport webview {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #fff;
+  visibility: hidden;
+}
+.viewport webview.active { visibility: visible; }
+
+/* New tab page and load error */
+.page {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  overflow: auto;
+}
+.page[hidden] { display: none; }
+.ntp {
+  background:
+    radial-gradient(60% 55% at 50% 108%, var(--accent-glow), transparent 70%),
+    radial-gradient(45% 50% at 12% 8%, rgba(255,255,255,0.06), transparent 70%),
+    radial-gradient(40% 45% at 92% 30%, rgba(120,120,150,0.09), transparent 70%),
+    var(--bg);
+}
+.waves {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.85;
+  pointer-events: none;
+}
+.center {
+  position: relative;
+  width: min(560px, 100% - 32px);
+  margin: auto;
+  padding: 16px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.wordmark {
+  font-size: 44px;
+  font-weight: 400;
+  font-style: italic;
+  letter-spacing: 0.02em;
+  text-shadow: 0 0 28px var(--accent-glow);
+}
+.search, .link, .card {
+  border: 1px solid var(--border);
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.06), 0 10px 28px rgba(0,0,0,0.45);
+}
+.search {
+  width: 100%;
+  height: 48px;
+  padding: 0 22px;
+  border-radius: var(--r-pill);
+  font-size: 17px;
+  text-align: center;
+  transition: border-color 0.25s var(--ease), box-shadow 0.25s var(--ease);
+}
+.search:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-glow); }
+.search::placeholder { color: var(--muted); }
+.links {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.link {
+  min-width: 0;
+  height: 88px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--r-card);
+  font-size: 14px;
+  transition: transform 0.25s var(--ease), border-color 0.25s var(--ease);
+}
+.link:hover { transform: translateY(-3px); border-color: rgba(217,93,36,0.55); }
+.link:active { transform: scale(0.96); }
+.link b {
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--surface-2);
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 14px;
+}
+
+.fail { z-index: 2; background: var(--surface); }
+.card { max-width: min(460px, 100% - 32px); margin: auto; padding: 24px; border-radius: var(--r-panel); text-align: center; }
+.card h2 { font-size: 24px; font-weight: 400; margin-bottom: 10px; }
+.card p { color: var(--muted); font-family: var(--font-mono); font-weight: 700; font-size: 12px; margin-bottom: 16px; overflow-wrap: anywhere; user-select: text; }
+
+/* Command palette */
+.palette {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 14vh 16px 16px;
+  background: rgba(9,9,11,0.55);
+  -webkit-app-region: no-drag;
+}
+.palette[hidden] { display: none; }
+.palette-panel {
+  width: min(620px, 100%);
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--r-panel);
+  background: var(--glass);
+  backdrop-filter: blur(22px) saturate(140%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.07), 0 24px 70px rgba(0,0,0,0.65), 0 0 40px rgba(217,93,36,0.12);
+}
+.palette input {
+  width: 100%;
+  height: 56px;
+  padding: 0 22px;
+  border-bottom: 1px solid var(--border);
+  font-size: 19px;
+}
+.palette input::placeholder { color: var(--muted); }
+.palette ul {
+  max-height: min(384px, 52vh);
+  overflow-y: auto;
+  padding: 8px;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #3A3A43 transparent;
+}
+.palette li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 40px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: var(--r-card);
+  cursor: pointer;
+}
+.palette li[aria-selected="true"] {
+  background: var(--surface-2);
+  border-color: rgba(217,93,36,0.55);
+  box-shadow: inset 0 0 18px -6px var(--accent-glow);
+}
+.palette li span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 16px; }
+.palette li small { color: var(--muted); font-family: var(--font-mono); font-weight: 700; font-size: 11px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+</style>
+</head>
+<body>
+  <header class="bar">
+    <div class="dots">
+      <button class="dot dot-close" id="win-close" title="Close" aria-label="Close window"></button>
+      <button class="dot" id="win-min" title="Minimize" aria-label="Minimize window"></button>
+      <button class="dot" id="win-max" title="Maximize" aria-label="Maximize window"></button>
+    </div>
+    <div class="nav">
+      <button class="icon" id="back" title="Back" aria-label="Back" disabled>←</button>
+      <button class="icon" id="forward" title="Forward" aria-label="Forward" disabled>→</button>
+      <button class="icon" id="reload" title="Reload" aria-label="Reload" disabled>↻</button>
+    </div>
+    <input class="omnibox" id="omnibox" type="text" placeholder="Search or enter address" aria-label="Address and search" spellcheck="false" autocomplete="off">
+    <button class="icon" id="new-tab" title="New tab" aria-label="New tab">+</button>
+    <button class="key" id="palette-button" title="Command palette" aria-label="Command palette">Ctrl K</button>
+  </header>
+
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Tabs"></nav>
+  <div class="progress" id="progress" aria-hidden="true"><i></i></div>
+  <main class="viewport" id="viewport">
+    <section class="page ntp" id="ntp" aria-label="New tab">
+      <svg class="waves" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <defs>
+          <linearGradient id="silk" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#34343D"/>
+            <stop offset="0.35" stop-color="#18181D"/>
+            <stop offset="1" stop-color="#09090B"/>
+          </linearGradient>
+          <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#fff" stop-opacity="0"/>
+            <stop offset="0.45" stop-color="#fff" stop-opacity="0.22"/>
+            <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+          </linearGradient>
+        </defs>
+        <g transform="rotate(-12 600 350)" fill="url(#silk)" stroke="url(#edge)" stroke-width="1.5">
+          <path d="M-200 190 C 80 40, 300 300, 600 190 S 1100 40, 1400 170 V 330 C 1100 220, 900 380, 600 330 S 100 220, -200 340 Z" opacity="0.55"/>
+          <path d="M-200 300 C 120 180, 340 440, 660 310 S 1140 190, 1400 300 V 470 C 1120 360, 880 520, 600 450 S 120 360, -200 470 Z" opacity="0.7"/>
+          <path d="M-200 420 C 100 300, 380 560, 700 420 S 1150 320, 1400 430 V 600 C 1100 500, 860 640, 560 570 S 100 490, -200 600 Z" opacity="0.85"/>
+          <path d="M-200 540 C 140 420, 400 680, 720 540 S 1160 450, 1400 560 V 900 H -200 Z"/>
+        </g>
+      </svg>
+      <div class="center">
+        <h1 class="wordmark">Mourningstar</h1>
+        <form id="ntp-form" style="width:100%">
+          <input class="search" id="ntp-search" type="text" placeholder="Search the web" aria-label="Search the web" spellcheck="false" autocomplete="off">
+        </form>
+        <div class="links" id="links">
+          <button class="link" data-url="https://duckduckgo.com/"><b>Dd</b>DuckDuckGo</button>
+          <button class="link" data-url="https://www.wikipedia.org/"><b>Wi</b>Wikipedia</button>
+          <button class="link" data-url="https://github.com/"><b>Gh</b>GitHub</button>
+          <button class="link" data-url="https://www.youtube.com/"><b>Yt</b>YouTube</button>
+          <button class="link" data-url="https://www.reddit.com/"><b>Re</b>Reddit</button>
+          <button class="link" data-url="https://news.ycombinator.com/"><b>Hn</b>Hacker News</button>
+          <button class="link" data-url="https://archive.org/"><b>Ia</b>Internet Archive</button>
+          <button class="link" data-url="https://www.gutenberg.org/"><b>Pg</b>Gutenberg</button>
+        </div>
+      </div>
+    </section>
+    <section class="page fail" id="fail" role="alert" hidden>
+      <div class="card">
+        <h2>This page could not be reached</h2>
+        <p id="fail-detail"></p>
+        <button class="key" id="retry">Try again</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="palette" id="palette" hidden>
+    <div class="palette-panel" role="dialog" aria-modal="true" aria-label="Command palette">
+      <input id="palette-input" type="text" placeholder="Search tabs, actions or the web" role="combobox" aria-expanded="true" aria-controls="palette-list" spellcheck="false" autocomplete="off">
+      <ul id="palette-list" role="listbox" aria-label="Results"></ul>
+    </div>
+  </div>
+
+<script>
+(() => {
+  const api = window.mourningstar;
+  const $ = (id) => document.getElementById(id);
+  const strip = $('tabs');
+  const omnibox = $('omnibox');
+  const progress = $('progress');
+
+  const tabs = [];
+  let activeId = null;
+  let nextId = 1;
+
+  const emit = (name, detail) => document.dispatchEvent(new CustomEvent(name, { detail }));
+  const find = (id) => tabs.find((tab) => tab.id === id);
+  const active = () => find(activeId);
+
+  function toUrl(input) {
+    const text = input.trim();
+    if (!text) return null;
+    if (/^(https?:\/\/|about:blank$)/i.test(text)) return text;
+    if (/^(localhost|127\.0\.0\.1)(:\d+)?(\/.*)?$/i.test(text)) return 'http://' + text;
+    if (/^[^\s/]+\.[^\s/.]{2,}(:\d+)?([/?#].*)?$/.test(text)) return 'https://' + text;
+    return 'https://duckduckgo.com/?q=' + encodeURIComponent(text);
+  }
+
+  function titleFor(url) {
+    if (url === 'about:blank') return 'New Tab';
+    try { return new URL(url).hostname.replace(/^www\./, '') || url; }
+    catch { return url; }
+  }
+
+  function showProgress(loading) {
+    if (loading) {
+      if (progress.classList.contains('loading')) return;
+      progress.className = 'progress';
+      void progress.offsetWidth; // restart the transition from zero
+      progress.classList.add('loading');
+    } else if (progress.classList.contains('loading')) {
+      progress.className = 'progress done';
+    }
+  }
+
+  function syncChrome() {
+    const tab = active();
+    if (!tab) return;
+    if (document.activeElement !== omnibox) {
+      omnibox.value = tab.url === 'about:blank' ? '' : tab.url;
+    }
+    $('back').disabled = !tab.canGoBack;
+    $('forward').disabled = !tab.canGoForward;
+    $('reload').disabled = tab.url === 'about:blank';
+    showProgress(tab.loading);
+    document.title = tab.title + ' · Mourningstar';
+  }
+
+  function render(tab) {
+    tab.el.querySelector('.tab-title').textContent = tab.title;
+    tab.el.title = tab.title;
+    tab.el.setAttribute('aria-selected', String(tab.id === activeId));
+    tab.el.tabIndex = tab.id === activeId ? 0 : -1;
+  }
+
+  function activate(id) {
+    const tab = find(id);
+    if (!tab) return;
+    activeId = id;
+    tabs.forEach(render);
+    tab.el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    omnibox.blur();
+    progress.className = 'progress';
+    syncChrome();
+    emit('tab:activate', tab);
+  }
+
+  function createElement(id) {
+    const el = document.createElement('div');
+    el.className = 'tab';
+    el.setAttribute('role', 'tab');
+
+    const title = document.createElement('span');
+    title.className = 'tab-title';
+
+    const close = document.createElement('button');
+    close.className = 'tab-close';
+    close.textContent = '×';
+    close.setAttribute('aria-label', 'Close tab');
+    close.addEventListener('click', (event) => {
+      event.stopPropagation();
+      closeTab(id);
+    });
+
+    el.append(title, close);
+    el.addEventListener('click', () => activate(id));
+    el.addEventListener('auxclick', (event) => {
+      if (event.button === 1) closeTab(id);
+    });
+    el.addEventListener('keydown', (event) => {
+      if (event.target === el && (event.key === 'Enter' || event.key === ' ')) {
+        event.preventDefault();
+        activate(id);
+      }
+    });
+    return el;
+  }
+
+  function openTab(url = 'about:blank', { title, background = false } = {}) {
+    const id = nextId++;
+    const tab = {
+      id, url, title: title || titleFor(url),
+      loading: false, canGoBack: false, canGoForward: false,
+      el: createElement(id)
+    };
+    tabs.push(tab);
+    strip.append(tab.el);
+    render(tab);
+    emit('tab:open', tab);
+    if (background) return tab;
+    activate(id);
+    if (url === 'about:blank') omnibox.focus();
+    return tab;
+  }
+
+  function closeTab(id) {
+    const index = tabs.findIndex((tab) => tab.id === id);
+    if (index === -1) return;
+    const [tab] = tabs.splice(index, 1);
+    tab.el.remove();
+    emit('tab:close', tab);
+    if (tabs.length === 0) openTab();
+    else if (id === activeId) activate(tabs[Math.min(index, tabs.length - 1)].id);
+  }
+
+  function update(id, changes) {
+    const tab = find(id);
+    if (!tab) return;
+    Object.assign(tab, changes);
+    render(tab);
+    if (id === activeId) syncChrome();
+    emit('tab:change', tab);
+  }
+
+  function navigate(input) {
+    const url = toUrl(input);
+    const tab = active();
+    if (!url || !tab) return;
+    omnibox.blur();
+    update(tab.id, { url, title: titleFor(url) });
+    emit('tab:navigate', tab);
+  }
+
+  omnibox.addEventListener('focus', () => omnibox.select());
+  omnibox.addEventListener('keydown', (event) => {
+    if (event.isComposing) return;
+    if (event.key === 'Enter') navigate(omnibox.value);
+    if (event.key === 'Escape') {
+      omnibox.blur();
+      syncChrome();
+    }
+  });
+
+  strip.addEventListener('wheel', (event) => { strip.scrollLeft += event.deltaY; }, { passive: true });
+
+  for (const action of ['back', 'forward', 'reload']) {
+    $(action).addEventListener('click', () => emit('nav:' + action, active()));
+  }
+  $('new-tab').addEventListener('click', () => openTab());
+  $('palette-button').addEventListener('click', () => emit('palette:toggle'));
+  if (/mac/i.test(navigator.platform)) $('palette-button').textContent = '⌘K';
+
+  $('win-close').addEventListener('click', api.window.close);
+  $('win-min').addEventListener('click', api.window.minimize);
+  $('win-max').addEventListener('click', api.window.toggleMaximize);
+  const showMaximized = (maximized) => {
+    const label = maximized ? 'Restore' : 'Maximize';
+    $('win-max').title = label;
+    $('win-max').setAttribute('aria-label', label + ' window');
+  };
+  api.window.onMaximizedChange(showMaximized);
+  api.window.isMaximized().then(showMaximized);
+  api.tabs.onOpen(openTab);
+
+  window.shell = { openTab, closeTab, activate, navigate, update, active, titleFor, toUrl, tabs };
+})();
+</script>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const views = new Map(); // tab id -> { view, ready }
+  const on = (name, handler) => document.addEventListener(name, (event) => handler(event.detail));
+
+  function paint() {
+    const tab = shell.active();
+    if (!tab) return;
+    for (const [id, { view }] of views) view.classList.toggle('active', id === tab.id);
+    $('ntp').hidden = tab.url !== 'about:blank';
+    $('fail').hidden = !tab.error;
+    $('fail-detail').textContent = tab.error ? tab.error + ' · ' + tab.url : '';
+  }
+
+  function createView(tab) {
+    const { id } = tab;
+    const view = document.createElement('webview');
+    const entry = { view, ready: false };
+    view.setAttribute('partition', 'persist:web');
+    view.setAttribute('allowpopups', ''); // main.js turns popups into tabs
+    view.setAttribute('src', tab.url);
+
+    const history = () => entry.ready
+      ? { canGoBack: view.canGoBack(), canGoForward: view.canGoForward() }
+      : {};
+    const visited = (url) => ({ url, ...history() });
+    const listen = (name, handler) => view.addEventListener(name, handler);
+
+    listen('dom-ready', () => { entry.ready = true; shell.update(id, history()); });
+    listen('did-start-loading', () => shell.update(id, { loading: true }));
+    listen('did-stop-loading', () => shell.update(id, { loading: false, ...history() }));
+    listen('did-start-navigation', (e) => {
+      if (e.isMainFrame && !e.isInPlace && !e.url.startsWith('chrome-error:')) shell.update(id, { error: null });
+    });
+    listen('did-navigate', (e) => {
+      if (!e.url.startsWith('chrome-error:')) shell.update(id, { ...visited(e.url), title: shell.titleFor(e.url) });
+    });
+    listen('did-navigate-in-page', (e) => {
+      if (e.isMainFrame) shell.update(id, visited(e.url));
+    });
+    listen('page-title-updated', (e) => {
+      if (view.getAttribute('src') !== 'about:blank') shell.update(id, { title: e.title });
+    });
+    listen('did-fail-load', (e) => {
+      if (!e.isMainFrame || e.errorCode === -3) return; // -3: replaced by another load
+      shell.update(id, { url: e.validatedURL, error: e.errorDescription || 'Error ' + e.errorCode, loading: false });
+    });
+    listen('render-process-gone', () => shell.update(id, { error: 'The page crashed', loading: false }));
+
+    views.set(id, entry);
+    $('viewport').append(view);
+  }
+
+  function load(tab) {
+    tab.error = null;
+    const entry = views.get(tab.id);
+    if (!entry) {
+      if (tab.url !== 'about:blank') createView(tab);
+    } else if (entry.ready) {
+      entry.view.loadURL(tab.url).catch(() => {}); // failures arrive as did-fail-load
+      entry.view.focus();
+    } else {
+      entry.view.src = tab.url;
+    }
+    paint();
+  }
+
+  on('tab:activate', (tab) => {
+    if (tab.url !== 'about:blank' && !views.has(tab.id)) createView(tab);
+    paint();
+  });
+  on('tab:change', paint);
+  on('tab:navigate', load);
+  on('tab:close', (tab) => {
+    views.get(tab.id)?.view.remove();
+    views.delete(tab.id);
+  });
+
+  const ready = (tab) => tab && views.get(tab.id)?.ready && views.get(tab.id).view;
+  on('nav:back', (tab) => ready(tab)?.goBack());
+  on('nav:forward', (tab) => ready(tab)?.goForward());
+  on('nav:reload', (tab) => (tab.error ? load(tab) : ready(tab)?.reload()));
+  $('retry').addEventListener('click', () => load(shell.active()));
+
+  $('ntp-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    const input = $('ntp-search');
+    const query = input.value;
+    input.value = '';
+    input.blur();
+    shell.navigate(query);
+  });
+  $('links').addEventListener('click', (event) => {
+    const link = event.target.closest('.link');
+    if (link) shell.navigate(link.dataset.url);
+  });
+})();
+</script>
+
+<script>
+(() => {
+  const api = window.mourningstar;
+  const $ = (id) => document.getElementById(id);
+  const palette = $('palette');
+  const input = $('palette-input');
+  const list = $('palette-list');
+  let items = [];
+  let selected = 0;
+  let returnFocus = null;
+
+  const actions = [
+    ['New tab', () => shell.openTab()],
+    ['Close tab', () => shell.closeTab(shell.active().id)],
+    ['Reload page', () => $('reload').click()],
+    ['Go back', () => $('back').click()],
+    ['Go forward', () => $('forward').click()],
+    ['Edit address', () => $('omnibox').focus()],
+    ['Minimize window', api.window.minimize],
+    ['Maximize or restore window', api.window.toggleMaximize]
+  ].map(([title, run]) => ({ title, run, kind: 'Action' }));
+
+  const links = [...document.querySelectorAll('.link')].map((link) => ({
+    title: link.lastChild.textContent.trim(),
+    detail: link.dataset.url,
+    kind: 'Link',
+    run: () => shell.navigate(link.dataset.url)
+  }));
+
+  function results(query) {
+    const tabs = shell.tabs.map((tab) => ({
+      title: tab.title,
+      detail: tab.url,
+      kind: tab === shell.active() ? 'Current tab' : 'Tab',
+      run: () => shell.activate(tab.id)
+    }));
+    const text = query.trim();
+    if (!text) return [...tabs, ...actions];
+
+    const words = text.toLowerCase().split(/\s+/);
+    const matches = [...tabs, ...actions, ...links].filter((item) => {
+      const haystack = (item.title + ' ' + (item.detail || '')).toLowerCase();
+      return words.every((word) => haystack.includes(word));
+    });
+
+    const url = shell.toUrl(text);
+    const isSearch = url === 'https://duckduckgo.com/?q=' + encodeURIComponent(text);
+    const go = {
+      title: isSearch ? 'Search the web for “' + text + '”' : 'Go to ' + url,
+      kind: isSearch ? 'Search' : 'URL',
+      run: () => shell.navigate(text)
+    };
+    return isSearch ? [...matches, go] : [go, ...matches];
+  }
+
+  function select(index) {
+    selected = (index + items.length) % items.length;
+    [...list.children].forEach((row, i) => row.setAttribute('aria-selected', String(i === selected)));
+    input.setAttribute('aria-activedescendant', 'result-' + selected);
+    list.children[selected].scrollIntoView({ block: 'nearest' });
+  }
+
+  function search() {
+    items = results(input.value);
+    list.replaceChildren(...items.map((item, index) => {
+      const row = document.createElement('li');
+      row.id = 'result-' + index;
+      row.setAttribute('role', 'option');
+      const title = document.createElement('span');
+      title.textContent = item.title;
+      const kind = document.createElement('small');
+      kind.textContent = item.kind;
+      row.append(title, kind);
+      row.addEventListener('mousemove', () => { if (selected !== index) select(index); });
+      row.addEventListener('click', () => run(index));
+      return row;
+    }));
+    select(0);
+  }
+
+  function open() {
+    returnFocus = document.activeElement;
+    returnFocus?.blur();
+    palette.hidden = false;
+    input.value = '';
+    search();
+    input.focus();
+  }
+
+  function close() {
+    palette.hidden = true;
+    const view = document.querySelector('webview.active');
+    const onPage = view && $('ntp').hidden && $('fail').hidden;
+    if (returnFocus?.tagName === 'WEBVIEW' && onPage) view.focus();
+    else if (returnFocus?.isConnected) returnFocus.focus();
+  }
+
+  function run(index) {
+    const item = items[index];
+    close();
+    item.run();
+  }
+
+  const toggle = () => (palette.hidden ? open() : close());
+
+  input.addEventListener('input', search);
+  input.addEventListener('keydown', (event) => {
+    if (event.isComposing) return;
+    const keys = {
+      ArrowDown: () => select(selected + 1),
+      ArrowUp: () => select(selected - 1),
+      Enter: () => run(selected),
+      Escape: close,
+      Tab: () => select(selected + (event.shiftKey ? -1 : 1))
+    };
+    if (!keys[event.key]) return;
+    event.preventDefault();
+    keys[event.key]();
+  });
+  // Clicking inside the panel keeps the caret in the search field.
+  palette.addEventListener('mousedown', (event) => {
+    if (event.target !== input) event.preventDefault();
+    if (event.target === palette) close();
+  });
+
+  document.addEventListener('keydown', (event) => {
+    const mod = event.ctrlKey || event.metaKey;
+    if (!mod || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
+    event.preventDefault();
+    toggle();
+  });
+  document.addEventListener('palette:toggle', toggle);
+  api.shortcuts.onPalette(toggle);
+})();
+</script>
+
+<script>
+(() => {
+  const STORE = 'mourningstar.session';
+
+  function readSession() {
+    try {
+      const data = JSON.parse(localStorage.getItem(STORE));
+      const current = data.tabs[data.active];
+      const tabs = data.tabs.filter((tab) => /^(https?:\/\/|about:blank$)/i.test(tab.url));
+      return tabs.length ? { tabs, active: Math.max(0, tabs.indexOf(current)) } : null;
+    } catch {
+      return null;
+    }
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(STORE, JSON.stringify({
+        tabs: shell.tabs.map(({ url, title }) => ({ url, title })),
+        active: shell.tabs.indexOf(shell.active())
+      }));
+    } catch {
+      // Storage full or unavailable: keep browsing without persistence.
+    }
+  }
+
+  const session = readSession();
+  if (session) {
+    const restored = session.tabs.map(({ url, title }) => shell.openTab(url, { title, background: true }));
+    shell.activate(restored[session.active].id);
+  } else {
+    shell.openTab();
+  }
+
+  for (const name of ['tab:open', 'tab:close', 'tab:activate', 'tab:change']) {
+    document.addEventListener(name, save);
+  }
+  save();
+})();
+</script>
+</body>
+</html>
